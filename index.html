@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toronto Selekta</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0a;
+      --bg2: #111111;
+      --bg3: #181818;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.12);
+      --text: #f0ede8;
+      --text2: rgba(240,237,232,0.55);
+      --text3: rgba(240,237,232,0.28);
+      --accent: #e8e0d0;
+      --pill-threshold: 4;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      padding: 20px 20px 0;
+      border-bottom: 0.5px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 10;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .logo {
+      font-family: 'DM Mono', monospace;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+    .logo span { color: var(--text3); }
+
+    .weekend-badge {
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      color: var(--text3);
+      padding: 4px 10px;
+      border: 0.5px solid var(--border2);
+      border-radius: 20px;
+    }
+
+    .refresh-btn {
+      background: none;
+      border: 0.5px solid var(--border2);
+      color: var(--text2);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    .refresh-btn:hover { border-color: rgba(255,255,255,0.3); color: var(--text); }
+    .refresh-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .refresh-icon { display: inline-block; transition: transform 0.6s; }
+    .refresh-btn.loading .refresh-icon { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── MEMBER STRIP ── */
+    .members-strip {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 12px 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .members-strip::-webkit-scrollbar { display: none; }
+    .members-label {
+      font-size: 10px;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      flex-shrink: 0;
+      margin-right: 4px;
+    }
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 600;
+      flex-shrink: 0;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.15s;
+      position: relative;
+    }
+    .avatar.active { border-color: rgba(255,255,255,0.6) !important; }
+    .avatar-name {
+      font-size: 10px;
+      color: var(--text3);
+      margin-top: 2px;
+      text-align: center;
+      max-width: 36px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .avatar-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      padding: 0 20px;
+      gap: 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .tab {
+      font-size: 13px;
+      padding: 10px 14px;
+      color: var(--text3);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .tab.active { color: var(--text); border-bottom: 2px solid var(--text); }
+    .tab:hover:not(.active) { color: var(--text2); }
+
+    /* ── SECTION LABEL ── */
+    .section-label {
+      font-size: 10px;
+      color: var(--text3);
+      padding: 12px 20px 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* ── EVENT LIST ── */
+    .events-list {
+      padding: 6px 12px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .event-row {
+      background: rgba(255,255,255,0.02);
+      border-radius: 10px;
+      padding: 12px 14px;
+      border: 0.5px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .event-row:hover { background: rgba(255,255,255,0.04); }
+
+    .event-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+      gap: 10px;
+    }
+    .event-info { flex: 1; min-width: 0; }
+    .event-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .event-meta {
+      font-size: 11px;
+      color: var(--text3);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .event-meta span { display: flex; align-items: center; gap: 3px; }
+
+    .vibe-tag {
+      font-size: 10px;
+      font-family: 'DM Mono', monospace;
+      color: var(--text3);
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+
+    /* Pills & dots */
+    .pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+      margin-top: 6px;
+    }
+    .pill {
+      height: 20px;
+      padding: 0 9px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      cursor: default;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      cursor: default;
+    }
+
+    .go-btn {
+      font-size: 10px;
+      font-family: 'DM Mono', monospace;
+      color: var(--text3);
+      background: none;
+      border: 0.5px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 7px;
+      cursor: pointer;
+      margin-left: auto;
+      transition: all 0.12s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    .go-btn:hover { color: var(--text); border-color: var(--border2); }
+
+    /* ── LOADING STATE ── */
+    .loading-state {
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--text3);
+    }
+    .loading-state p { font-size: 13px; margin-top: 12px; }
+    .pulse-dots { display: flex; gap: 6px; justify-content: center; }
+    .pulse-dots span {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--text3);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    .pulse-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .pulse-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes pulse { 0%,80%,100%{opacity:0.2} 40%{opacity:1} }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--text3);
+      font-size: 13px;
+    }
+
+    /* ── BOTTOM ADD BAR ── */
+    .add-member-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg);
+      border-top: 0.5px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .add-input {
+      flex: 1;
+      background: var(--bg3);
+      border: 0.5px solid var(--border2);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      padding: 8px 12px;
+      outline: none;
+    }
+    .add-input::placeholder { color: var(--text3); }
+    .add-input:focus { border-color: rgba(255,255,255,0.25); }
+    .add-btn {
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 16px;
+      cursor: pointer;
+      transition: opacity 0.12s;
+      white-space: nowrap;
+    }
+    .add-btn:hover { opacity: 0.85; }
+
+    /* ── YOU marker ── */
+    .you-badge {
+      font-size: 8px;
+      font-family: 'DM Mono', monospace;
+      color: var(--text3);
+      border: 0.5px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 3px;
+      margin-left: 2px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <div class="logo">toronto<span>.</span>selekta</div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="weekend-badge" id="weekend-label">loading...</div>
+      <button class="refresh-btn" id="refresh-btn" onclick="loadEvents()">
+        <span class="refresh-icon">↻</span> refresh
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="members-strip" id="members-strip">
+  <div class="members-label">crew</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="setTab('all', this)">All events</div>
+  <div class="tab" onclick="setTab('down', this)">You're down</div>
+  <div class="tab" onclick="setTab('popular', this)">Most wanted</div>
+</div>
+
+<div class="section-label" id="section-label">this weekend</div>
+<div class="events-list" id="events-list">
+  <div class="loading-state">
+    <div class="pulse-dots"><span></span><span></span><span></span></div>
+    <p>Asking Claude about Toronto this weekend…</p>
+  </div>
+</div>
+
+<div class="add-member-bar">
+  <input class="add-input" id="member-input" placeholder="Add someone to the crew…" maxlength="20" />
+  <button class="add-btn" onclick="addMember()">+ Add</button>
+</div>
+
+<script>
+// ── CONSTANTS ──────────────────────────────────────────────────────────────
+const PILL_THRESHOLD = 4;
+
+// Your Vercel API endpoint — update this after deploying
+// During local dev you can use: http://localhost:3000/api/events
+const API_URL = '/api/events';
+
+// Member colour palette
+const COLOUR_PALETTE = [
+  { bg: '#E85D4A', text: '#fff' },
+  { bg: '#5B9CF6', text: '#fff' },
+  { bg: '#F5A623', text: '#1a0f00' },
+  { bg: '#7BC67E', text: '#0d2610' },
+  { bg: '#C780F5', text: '#fff' },
+  { bg: '#F06292', text: '#fff' },
+  { bg: '#4DD0E1', text: '#003040' },
+  { bg: '#FFB347', text: '#2a1800' },
+];
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+let members = [];
+let events = [];
+let currentTab = 'all';
+let colourIndex = 0;
+
+// choices: { eventIndex: Set<memberName> }
+let choices = {};
+
+// ── MEMBER MANAGEMENT ─────────────────────────────────────────────────────
+function addMember(nameOverride) {
+  const input = document.getElementById('member-input');
+  const name = (nameOverride || input.value).trim();
+  if (!name) return;
+  if (members.find(m => m.name.toLowerCase() === name.toLowerCase())) {
+    input.value = '';
+    return;
+  }
+  const colour = COLOUR_PALETTE[colourIndex % COLOUR_PALETTE.length];
+  colourIndex++;
+  members.push({ name, colour, isYou: members.length === 0 });
+  input.value = '';
+  renderMembers();
+  renderEvents();
+}
+
+function getMember(name) {
+  return members.find(m => m.name === name);
+}
+
+function renderMembers() {
+  const strip = document.getElementById('members-strip');
+  strip.innerHTML = '<div class="members-label">crew</div>';
+  members.forEach(m => {
+    const wrap = document.createElement('div');
+    wrap.className = 'avatar-wrap';
+
+    const av = document.createElement('div');
+    av.className = 'avatar';
+    av.style.background = m.colour.bg;
+    av.style.color = m.colour.text;
+    av.textContent = m.name.slice(0, 2).toUpperCase();
+    av.title = m.name;
+
+    const label = document.createElement('div');
+    label.className = 'avatar-name';
+    label.textContent = m.isYou ? 'you' : m.name;
+
+    wrap.appendChild(av);
+    wrap.appendChild(label);
+    strip.appendChild(wrap);
+  });
+}
+
+// ── CHOICES ────────────────────────────────────────────────────────────────
+function toggleChoice(eventIdx) {
+  if (members.length === 0) {
+    const name = prompt('What\'s your name?');
+    if (name) addMember(name);
+    else return;
+  }
+  const you = members[0]; // First member = "you"
+  if (!choices[eventIdx]) choices[eventIdx] = new Set();
+  if (choices[eventIdx].has(you.name)) {
+    choices[eventIdx].delete(you.name);
+  } else {
+    choices[eventIdx].add(you.name);
+  }
+  renderEvents();
+}
+
+// ── TAB ────────────────────────────────────────────────────────────────────
+function setTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+
+  const label = document.getElementById('section-label');
+  if (tab === 'all') label.textContent = 'this weekend';
+  if (tab === 'down') label.textContent = 'events you\'re down for';
+  if (tab === 'popular') label.textContent = 'most wanted by the crew';
+
+  renderEvents();
+}
+
+// ── RENDER EVENTS ──────────────────────────────────────────────────────────
+function renderEvents() {
+  const container = document.getElementById('events-list');
+
+  let filtered = events.map((e, i) => ({ ...e, idx: i }));
+
+  if (currentTab === 'down') {
+    const youName = members[0]?.name;
+    filtered = filtered.filter(e => youName && choices[e.idx]?.has(youName));
+  } else if (currentTab === 'popular') {
+    filtered = filtered
+      .filter(e => (choices[e.idx]?.size || 0) > 0)
+      .sort((a, b) => (choices[b.idx]?.size || 0) - (choices[a.idx]?.size || 0));
+  }
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty-state">${
+      currentTab === 'down' ? 'Tap events below to mark yourself as down.' :
+      currentTab === 'popular' ? 'No one\'s marked anything yet.' :
+      'No events loaded.'
+    }</div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+
+  filtered.forEach(event => {
+    const idx = event.idx;
+    const choosers = choices[idx] ? [...choices[idx]].map(getMember).filter(Boolean) : [];
+    const useDots = choosers.length >= PILL_THRESHOLD;
+    const youName = members[0]?.name;
+    const youChose = youName && choices[idx]?.has(youName);
+
+    const row = document.createElement('div');
+    row.className = 'event-row';
+    row.style.borderColor = youChose ? 'rgba(255,255,255,0.15)' : '';
+    row.onclick = () => toggleChoice(idx);
+
+    // Top row
+    const top = document.createElement('div');
+    top.className = 'event-row-top';
+
+    const info = document.createElement('div');
+    info.className = 'event-info';
+
+    const title = document.createElement('div');
+    title.className = 'event-title';
+    title.textContent = event.title;
+
+    const meta = document.createElement('div');
+    meta.className = 'event-meta';
+    meta.innerHTML = `
+      <span>📅 ${event.date}</span>
+      <span>⏰ ${event.time}</span>
+      <span>📍 ${event.neighbourhood}</span>
+    `;
+
+    info.appendChild(title);
+    info.appendChild(meta);
+
+    const vibe = document.createElement('div');
+    vibe.className = 'vibe-tag';
+    vibe.textContent = event.vibe;
+
+    top.appendChild(info);
+    top.appendChild(vibe);
+    row.appendChild(top);
+
+    // Description
+    if (event.description) {
+      const desc = document.createElement('div');
+      desc.style.cssText = 'font-size:11px;color:rgba(240,237,232,0.35);margin-bottom:6px;line-height:1.5;';
+      desc.textContent = event.description;
+      row.appendChild(desc);
+    }
+
+    // Pills / dots row
+    const pillsRow = document.createElement('div');
+    pillsRow.className = 'pills-row';
+
+    if (choosers.length > 0) {
+      if (useDots) {
+        choosers.forEach(m => {
+          const dot = document.createElement('div');
+          dot.className = 'dot';
+          dot.style.background = m.colour.bg;
+          dot.title = m.name;
+          pillsRow.appendChild(dot);
+        });
+      } else {
+        choosers.forEach(m => {
+          const pill = document.createElement('div');
+          pill.className = 'pill';
+          pill.style.background = m.colour.bg + '22';
+          pill.style.color = m.colour.bg;
+          pill.style.border = `0.5px solid ${m.colour.bg}44`;
+          pill.textContent = m.name;
+          pill.title = m.name;
+          pillsRow.appendChild(pill);
+        });
+      }
+    }
+
+    // Source link
+    if (event.url) {
+      const link = document.createElement('a');
+      link.className = 'go-btn';
+      link.href = event.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = event.source || 'link →';
+      link.onclick = e => e.stopPropagation();
+      pillsRow.appendChild(link);
+    }
+
+    row.appendChild(pillsRow);
+    container.appendChild(row);
+  });
+}
+
+// ── LOAD EVENTS ────────────────────────────────────────────────────────────
+async function loadEvents() {
+  const btn = document.getElementById('refresh-btn');
+  const container = document.getElementById('events-list');
+  const weekendLabel = document.getElementById('weekend-label');
+
+  btn.classList.add('loading');
+  btn.disabled = true;
+  container.innerHTML = `
+    <div class="loading-state">
+      <div class="pulse-dots"><span></span><span></span><span></span></div>
+      <p>Claude is checking blogTO & City of Toronto…</p>
+    </div>
+  `;
+
+  try {
+    const res = await fetch(API_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.error);
+
+    events = data.events || [];
+    choices = {};
+
+    weekendLabel.textContent = data.weekend || 'this weekend';
+
+    document.getElementById('section-label').textContent = 'this weekend';
+    renderEvents();
+  } catch (err) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div style="margin-bottom:8px;">Could not load events.</div>
+        <div style="font-size:11px;opacity:0.5;">${err.message}</div>
+        <div style="font-size:11px;opacity:0.5;margin-top:8px;">Make sure your Vercel function is deployed and ANTHROPIC_API_KEY is set.</div>
+      </div>
+    `;
+  } finally {
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+}
+
+// ── KEYBOARD SHORTCUT ─────────────────────────────────────────────────────
+document.getElementById('member-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addMember();
+});
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+loadEvents();
+</script>
+</body>
+</html>
